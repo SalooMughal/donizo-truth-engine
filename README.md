@@ -229,7 +229,9 @@ donizo_engine replay --events events.jsonl --state rules_state.json --audit audi
 make replay
 ```
 
-## Running Tests
+## Testing
+
+### Running Tests
 
 ```bash
 # Run all tests with coverage
@@ -245,11 +247,18 @@ pytest -vv
 make test
 ```
 
-Test coverage includes:
-- Unit tests: Models, utilities, state management
-- Integration tests: Full engine with all rules
-- Property-based tests: Financial invariants using Hypothesis
-- Edge cases: Boundary conditions, time windows, anomalies
+### Test Suite
+
+The project includes **111 comprehensive test cases** covering all aspects of the pricing engine:
+
+- **Unit tests**: Models, utilities, state management
+- **Integration tests**: Full engine with all decision rules
+- **Property-based tests**: Financial invariants using Hypothesis (~1300 test cases)
+- **Edge cases**: Boundary conditions, time windows, anomalies, replay determinism
+
+All tests validate compliance with the PRD requirements and ensure deterministic behavior across all scenarios.
+
+**📋 For complete test documentation, see [TEST_CASES_DOCUMENTATION.md](TEST_CASES_DOCUMENTATION.md)**
 
 ## Docker Usage
 

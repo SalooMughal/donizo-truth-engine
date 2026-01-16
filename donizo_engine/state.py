@@ -127,10 +127,9 @@ class StateManager:
 
         # Add new delta (keep last 5)
         item_state.accepted_human_deltas_cents.append(new_delta)
-        if len(item_state.accepted_human_deltas_cents) > 5:
-            item_state.accepted_human_deltas_cents = (
-                item_state.accepted_human_deltas_cents[-5:]
-            )
+        # Manually enforce 5-delta limit - use del to modify in place
+        while len(item_state.accepted_human_deltas_cents) > 5:
+            del item_state.accepted_human_deltas_cents[0]
 
         # Recalculate bias as median
         if item_state.accepted_human_deltas_cents:
@@ -146,6 +145,11 @@ class StateManager:
         Apply time decay to bias if needed.
 
         Rule D: If more than 7 days since last update, halve the bias.
+
+        This method PERMANENTLY updates the state when decay is applied:
+        - Reduces bias_cents by half for each 7-day period elapsed
+        - Clears old deltas (they're stale and should not influence future bias)
+        - Updates last_updated_ts to prevent repeated decay
 
         Args:
             item_id: Item identifier
@@ -165,8 +169,23 @@ class StateManager:
         time_diff = current_timestamp - item_state.last_updated_ts
 
         if time_diff > SEVEN_DAYS:
-            # Apply decay: floor(bias / 2)
-            decayed_bias = item_state.bias_cents // 2
-            return decayed_bias
+            # Calculate how many 7-day periods have passed
+            # Example: 8 days = 1 period, 15 days = 2 periods
+            decay_periods = time_diff // SEVEN_DAYS
+
+            # Apply decay: divide by 2 for each period (bit shift is efficient)
+            # Example: 300 >> 1 = 150, 300 >> 2 = 75
+            decayed_bias = item_state.bias_cents >> decay_periods
+
+            # PERMANENTLY update state
+            item_state.bias_cents = decayed_bias
+
+            # Clear old deltas - they represent stale market conditions
+            # and should not influence future bias calculations
+            item_state.accepted_human_deltas_cents = []
+
+            # Update timestamp to prevent repeated decay on subsequent events
+            # Use the "decayed to" timestamp to properly track decay periods
+            item_state.last_updated_ts = item_state.last_updated_ts + (decay_periods * SEVEN_DAYS)
 
         return item_state.bias_cents

@@ -226,8 +226,11 @@ class PricingEngine:
             return None
 
         # Check if within 1 hour window
-        time_diff = abs(event.timestamp - supplier_ts)
-        if time_diff <= self.SUPPLIER_WINDOW_SECONDS:
+        # CRITICAL: No abs()! We only accept prices from the past, not future
+        # time_diff must be >= 0 (event is after supplier) for causality
+        time_diff = event.timestamp - supplier_ts
+
+        if 0 <= time_diff <= self.SUPPLIER_WINDOW_SECONDS:
             return latest_supplier
 
         return None

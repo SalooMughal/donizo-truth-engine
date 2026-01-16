@@ -74,13 +74,17 @@ class AuditLog(BaseModel):
     flags: List[str] = Field(default_factory=list)
     rules_hash: str  # SHA256 hash of current state
 
-    @field_validator('final_price_cents', 'bias_applied_cents')
+    @field_validator('final_price_cents')
     @classmethod
-    def validate_price(cls, v: int) -> int:
-        """Ensure price values are non-negative."""
+    def validate_final_price(cls, v: int) -> int:
+        """Ensure final price is non-negative."""
         if v < 0:
-            raise ValueError(f"price value must be >= 0, got: {v}")
+            raise ValueError(f"final_price_cents must be >= 0, got: {v}")
         return v
+
+    # Note: bias_applied_cents is NOT validated for non-negativity
+    # because bias represents a delta and can legitimately be negative
+    # (e.g., when humans consistently price below supplier quotes)
 
 
 class ItemState(BaseModel):
